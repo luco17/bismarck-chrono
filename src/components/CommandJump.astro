@@ -1,0 +1,162 @@
+---
+/**
+ * Cmd/Ctrl+K search palette. Fetches search.json lazily on first open,
+ * then filters results as the user types. Keyboard-navigable.
+ */
+---
+
+<dialog id="cmd-jump" class="cmd-jump-dialog">
+  <div x-data="commandJump" x-on:keydown.escape.prevent="close()">
+    <input
+      class="cmd-jump-input"
+      type="text"
+      placeholder="Jump to a year or date… e.g. 1864, March 1848"
+      x-model="query"
+      x-on:input="search()"
+      x-on:keydown.arrow-down.prevent="moveDown()"
+      x-on:keydown.arrow-up.prevent="moveUp()"
+      x-on:keydown.enter.prevent="go()"
+      x-ref="input"
+    />
+    <ul class="cmd-jump-results" x-show="results.length > 0">
+      <template x-for="(r, i) in results" :key="r.anchorId">
+        <li
+          x-on:click="selected = i; go()"
+          x-bind:class="{ 'selected': selected === i }"
+        >
+          <div class="cmd-jump-result-date" x-text="formatDate(r)"></div>
+          <div class="cmd-jump-result-preview" x-text="r.textPreview"></div>
+        </li>
+      </template>
+    </ul>
+    <div class="cmd-jump-hint">
+      <kbd>↑↓</kbd> navigate · <kbd>Enter</kbd> jump · <kbd>Esc</kbd> close
+    </div>
+  </div>
+</dialog>
+
+<script>
+  /**
+   * Register the Cmd/Ctrl+K keyboard shortcut to open the dialog.
+   */
+  document.addEventListener("keydown", (e: KeyboardEvent) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === "k") {
+      e.preventDefault();
+      const dialog = document.getElementById("cmd-jump") as HTMLDialogElement;
+      if (dialog && !dialog.open) {
+        dialog.showModal();
+        // Focus the input after Alpine initialises.
+        requestAnimationFrame(() => {
+          const input = dialog.querySelector("input");
+          if (input) input.focus();
+        });
+      }
+    }
+  });
+</script>
+
+<script>
+  import type { Alpine as AlpineType } from "alpinejs";
+
+  interface SearchEntry {
+    slug: string;
+    rawDate: string;
+    textPreview: string;
+    year: number;
+    anchorId: string;
+  }
+
+  document.addEventListener("alpine:init", () => {
+    const Alpine = (window as unknown as { Alpine: AlpineType }).Alpine;
+
+    Alpine.data("commandJump", () => ({
+      query: "",
+      results: [] as SearchEntry[],
+      selected: 0,
+      _index: null as SearchEntry[] | null,
+      _loading: false,
+
+      /** Lazily fetch the search index on first use. */
+      async loadIndex(): Promise<SearchEntry[]> {
+        if (this._index) return this._index;
+        if (this._loading) return [];
+        this._loading = true;
+        try {
+          const resp = await fetch("/search.json");
+          this._index = await resp.json();
+        } catch {
+          this._index = [];
+        }
+        this._loading = false;
+        return this._index!;
+      },
+
+      /** Filter the index against the current query. */
+      async search() {
+        const index = await this.loadIndex();
+        const q = this.query.trim().toLowerCase();
+        if (!q) {
+          this.results = [];
+          this.selected = 0;
+          return;
+        }
+
+        // Match against year, rawDate, and text preview.
+        const matches = index.filter((entry) => {
+          const yearStr = String(entry.year);
+          if (yearStr === q) return true;
+          if (entry.rawDate.toLowerCase().includes(q)) return true;
+          if (entry.textPreview.toLowerCase().includes(q)) return true;
+          // Try "month year" format e.g. "march 1848"
+          const fullDate = `${entry.rawDate} ${entry.year}`.toLowerCase();
+          if (fullDate.includes(q)) return true;
+          return false;
+        });
+
+        this.results = matches.slice(0, 20);
+        this.selected = 0;
+      },
+
+      /** Format the date for display in results. */
+      formatDate(entry: SearchEntry): string {
+        if (entry.rawDate.match(/^\d{4}/)) {
+          return entry.rawDate;
+        }
+        return `${entry.rawDate} ${entry.year}`;
+      },
+
+      moveDown() {
+        if (this.selected < this.results.length - 1) {
+          this.selected++;
+        }
+      },
+
+      moveUp() {
+        if (this.selected > 0) {
+          this.selected--;
+        }
+      },
+
+      /** Navigate to the selected result. */
+      go() {
+        const entry = this.results[this.selected];
+        if (!entry) return;
+        this.close();
+        const target = document.getElementById(entry.anchorId);
+        if (target) {
+          target.scrollIntoView({ behavior: "smooth", block: "start" });
+          // Briefly highlight the entry.
+          history.replaceState(null, "", `#${entry.anchorId}`);
+        }
+      },
+
+      close() {
+        const dialog = document.getElementById("cmd-jump") as HTMLDialogElement;
+        dialog?.close();
+        this.query = "";
+        this.results = [];
+        this.selected = 0;
+      },
+    }));
+  });
+</script>

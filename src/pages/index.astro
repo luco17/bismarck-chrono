@@ -1,17 +1,66 @@
 ---
+/**
+ * Main chronology page. Renders the Early Years as static markdown,
+ * then the full Almanac (1830–1867) with year sections and entries.
+ */
 
+import { writeFileSync, mkdirSync } from "node:fs";
+import CommandJump from "@/components/CommandJump.astro";
+import Entry from "@/components/Entry.astro";
+import YearRail from "@/components/YearRail.astro";
+import Base from "@/layouts/Base.astro";
+import { parseChronology, renderMarkdown } from "@/lib/chronology";
+
+const chronology = parseChronology();
+
+const earlyYearsHtml = renderMarkdown(chronology.earlyYears);
+
+// Write search.json to public/ for the command jump to fetch lazily.
+// Trim previews to 60 chars to keep the file small.
+const searchJson = chronology.searchEntries.map((e) => ({
+  ...e,
+  textPreview: e.textPreview.length > 60
+    ? e.textPreview.slice(0, 60).trimEnd() + "…"
+    : e.textPreview,
+}));
+mkdirSync("public", { recursive: true });
+writeFileSync("public/search.json", JSON.stringify(searchJson));
 ---
 
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro</title>
-	</head>
-	<body>
-		<h1>Astro</h1>
-	</body>
-</html>
+<Base title="Bismarck: A Chronology">
+  <div class="page-layout">
+    <YearRail years={chronology.years} yearCounts={chronology.yearCounts} />
+
+    <main class="page-content">
+      <header>
+        <h1>Bismarck: A Chronology</h1>
+        <p>
+          <a href="/intro">Read the introduction &rarr;</a>
+        </p>
+      </header>
+
+      <section id="early-years" class="early-years" style="scroll-margin-top: 5rem">
+        <div set:html={earlyYearsHtml} />
+      </section>
+
+      {chronology.years.map((year) => {
+        const events = chronology.yearIndex.get(year) ?? [];
+        const heading = events[0]?.yearHeading ?? String(year);
+        return (
+          <section
+            id={`y-${year}`}
+            class="year-section"
+            data-year={String(year)}
+          >
+            <h2 class="year-heading">{heading}</h2>
+            {events.map((event) => (
+              <Entry event={event} />
+            ))}
+          </section>
+        );
+      })}
+    </main>
+  </div>
+
+  <CommandJump />
+</Base>

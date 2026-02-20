@@ -1,0 +1,23 @@
+---
+/**
+ * Introduction page. Renders the preamble (quotes, essays, tables)
+ * from bismarck.md as static markdown content.
+ */
+
+import Base from "@/layouts/Base.astro";
+import { parseChronology, renderMarkdown } from "@/lib/chronology";
+
+const chronology = parseChronology();
+const preambleHtml = renderMarkdown(chronology.preamble);
+---
+
+<Base title="Bismarck: Introduction">
+  <main class="page-content">
+    <nav>
+      <a href="/">&larr; Back to the chronology</a>
+    </nav>
+    <article class="preamble">
+      <div set:html={preambleHtml} />
+    </article>
+  </main>
+</Base>

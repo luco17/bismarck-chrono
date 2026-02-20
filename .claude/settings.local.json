@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npx tsx:*)",
+      "Bash(npm run build:*)",
+      "Bash(curl:*)",
+      "Bash(gzip:*)",
+      "Bash(npx astro dev:*)",
+      "Bash(pkill:*)",
+      "Bash(pgrep:*)"
+    ]
+  }
+}

@@ -1,0 +1,37 @@
+---
+/**
+ * Renders a single chronology entry as an <article> with a date heading
+ * and the event body.
+ */
+
+import type { ChronoEvent } from "@/lib/chronology";
+import { renderMarkdown } from "@/lib/chronology";
+
+interface Props {
+  event: ChronoEvent;
+}
+
+const { event } = Astro.props;
+
+const anchorId = `d-${event.slug}`;
+
+// Build a datetime attribute for <time> where possible.
+const pad = (n: number) => n.toString().padStart(2, "0");
+let datetimeAttr: string | undefined;
+if (event.day && event.month) {
+  datetimeAttr = `${event.year}-${pad(event.month)}-${pad(event.day)}`;
+} else if (event.month) {
+  datetimeAttr = `${event.year}-${pad(event.month)}`;
+} else {
+  datetimeAttr = `${event.year}`;
+}
+
+const bodyHtml = renderMarkdown(event.text);
+---
+
+<article id={anchorId} class="entry">
+  <header class="entry-date">
+    <time datetime={datetimeAttr}>{event.rawDate}</time>
+  </header>
+  <div class="entry-body" set:html={bodyHtml} />
+</article>

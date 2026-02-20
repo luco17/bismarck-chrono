@@ -1,0 +1,353 @@
+/* ------------------------------------------------------------------ */
+/* Reset & base                                                       */
+/* ------------------------------------------------------------------ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+:root {
+  --colour-bg: #faf9f6;
+  --colour-text: #1a1a1a;
+  --colour-muted: #6b7280;
+  --colour-border: #d1d5db;
+  --colour-accent: #7c3a1a;
+  --colour-accent-light: #f3e8dc;
+  --colour-rail-bg: #f3f4f6;
+  --colour-bar: #c2956a;
+  --colour-bar-active: #7c3a1a;
+  --colour-link: #4a5568;
+
+  --rail-width: 11rem;
+  --header-height: 0px; /* no sticky header for now */
+  --content-max-width: 52rem;
+
+  --font-body: Georgia, "Times New Roman", serif;
+  --font-heading: system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", Menlo, monospace;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: var(--font-body);
+  font-size: 1.05rem;
+  line-height: 1.7;
+  color: var(--colour-text);
+  background: var(--colour-bg);
+}
+
+/* ------------------------------------------------------------------ */
+/* Typography                                                         */
+/* ------------------------------------------------------------------ */
+
+h1, h2, h3, h4 {
+  font-family: var(--font-heading);
+  line-height: 1.3;
+}
+
+h1 { font-size: 1.8rem; margin-block-end: 1rem; }
+h2 { font-size: 1.5rem; margin-block: 1.5rem 0.75rem; }
+h3 { font-size: 1.2rem; margin-block: 1.25rem 0.5rem; }
+
+a {
+  color: var(--colour-accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+blockquote {
+  border-inline-start: 3px solid var(--colour-border);
+  padding-inline-start: 1rem;
+  margin-block: 0.75rem;
+  color: var(--colour-muted);
+  font-style: italic;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+table {
+  border-collapse: collapse;
+  margin-block: 1rem;
+  font-size: 0.9rem;
+}
+
+th, td {
+  border: 1px solid var(--colour-border);
+  padding: 0.35rem 0.6rem;
+  text-align: left;
+}
+
+th {
+  background: var(--colour-rail-bg);
+  font-family: var(--font-heading);
+  font-weight: 600;
+}
+
+/* ------------------------------------------------------------------ */
+/* Page layout                                                        */
+/* ------------------------------------------------------------------ */
+
+.page-layout {
+  display: flex;
+  min-height: 100vh;
+}
+
+.page-content {
+  flex: 1;
+  max-width: var(--content-max-width);
+  margin-inline: auto;
+  padding: 2rem 1.5rem;
+}
+
+/* ------------------------------------------------------------------ */
+/* Year sections                                                      */
+/* ------------------------------------------------------------------ */
+
+.year-section {
+  margin-block-end: 3rem;
+  scroll-margin-top: 5rem;
+}
+
+.year-heading {
+  font-family: var(--font-heading);
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--colour-accent);
+  border-block-end: 2px solid var(--colour-accent-light);
+  padding-block-end: 0.3rem;
+  margin-block-end: 1rem;
+}
+
+/* ------------------------------------------------------------------ */
+/* Entries                                                            */
+/* ------------------------------------------------------------------ */
+
+.entry {
+  margin-block-end: 1.5rem;
+  padding-inline-start: 1rem;
+  border-inline-start: 2px solid transparent;
+  scroll-margin-top: 5rem;
+  transition: border-color 0.2s;
+}
+
+.entry:target {
+  border-inline-start-color: var(--colour-accent);
+  background: var(--colour-accent-light);
+  padding: 0.5rem 1rem;
+  border-radius: 0 4px 4px 0;
+}
+
+.entry-date {
+  font-family: var(--font-heading);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--colour-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin-block-end: 0.2rem;
+}
+
+.entry-date time {
+  color: var(--colour-accent);
+}
+
+.entry-body p {
+  margin-block-end: 0.6rem;
+}
+
+.entry-body ul,
+.entry-body ol {
+  margin-block: 0.4rem;
+  padding-inline-start: 1.5rem;
+}
+
+.entry-body li {
+  margin-block-end: 0.3rem;
+}
+
+/* ------------------------------------------------------------------ */
+/* Early years (static markdown block)                                */
+/* ------------------------------------------------------------------ */
+
+.early-years {
+  margin-block-end: 3rem;
+  padding-block-end: 2rem;
+  border-block-end: 1px solid var(--colour-border);
+}
+
+.early-years h2 {
+  color: var(--colour-accent);
+}
+
+.early-years p {
+  margin-block-end: 0.75rem;
+}
+
+/* ------------------------------------------------------------------ */
+/* Year rail                                                          */
+/* ------------------------------------------------------------------ */
+
+.year-rail {
+  position: sticky;
+  top: 0;
+  width: var(--rail-width);
+  height: 100vh;
+  overflow-y: auto;
+  padding: 1rem 0.5rem;
+  background: var(--colour-rail-bg);
+  border-inline-end: 1px solid var(--colour-border);
+  flex-shrink: 0;
+  font-family: var(--font-heading);
+  font-size: 0.8rem;
+  scrollbar-width: thin;
+}
+
+.year-rail-heading {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--colour-muted);
+  margin-block-end: 0.5rem;
+  padding-inline-start: 0.4rem;
+}
+
+.year-rail a {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.15rem 0.4rem;
+  color: var(--colour-text);
+  text-decoration: none;
+  border-radius: 3px;
+  transition: background-color 0.15s;
+}
+
+.year-rail a:hover {
+  background: var(--colour-accent-light);
+}
+
+.year-rail a.active {
+  background: var(--colour-accent);
+  color: white;
+  font-weight: 600;
+}
+
+.year-rail-label {
+  min-width: 2.5rem;
+}
+
+.year-rail-bar {
+  height: 4px;
+  background: var(--colour-bar);
+  border-radius: 2px;
+  transition: background-color 0.15s;
+}
+
+.year-rail a.active .year-rail-bar {
+  background: white;
+}
+
+/* ------------------------------------------------------------------ */
+/* Command jump dialog                                                */
+/* ------------------------------------------------------------------ */
+
+.cmd-jump-dialog {
+  border: none;
+  border-radius: 8px;
+  padding: 0;
+  width: min(90vw, 32rem);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.2);
+  background: var(--colour-bg);
+}
+
+.cmd-jump-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.cmd-jump-input {
+  width: 100%;
+  padding: 0.8rem 1rem;
+  border: none;
+  border-block-end: 1px solid var(--colour-border);
+  font-family: var(--font-body);
+  font-size: 1rem;
+  outline: none;
+  background: transparent;
+}
+
+.cmd-jump-results {
+  max-height: 20rem;
+  overflow-y: auto;
+  padding: 0.5rem;
+  list-style: none;
+}
+
+.cmd-jump-results li {
+  padding: 0.5rem 0.6rem;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.cmd-jump-results li:hover,
+.cmd-jump-results li.selected {
+  background: var(--colour-accent-light);
+}
+
+.cmd-jump-result-date {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+.cmd-jump-result-preview {
+  font-size: 0.8rem;
+  color: var(--colour-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cmd-jump-hint {
+  padding: 0.4rem 1rem;
+  font-size: 0.75rem;
+  color: var(--colour-muted);
+  border-block-start: 1px solid var(--colour-border);
+  text-align: end;
+}
+
+.cmd-jump-hint kbd {
+  font-family: var(--font-mono);
+  background: var(--colour-rail-bg);
+  padding: 0.1rem 0.3rem;
+  border-radius: 3px;
+  font-size: 0.7rem;
+  border: 1px solid var(--colour-border);
+}
+
+/* ------------------------------------------------------------------ */
+/* Responsive                                                         */
+/* ------------------------------------------------------------------ */
+
+@media (max-width: 768px) {
+  .year-rail {
+    display: none;
+  }
+
+  .page-content {
+    padding: 1rem;
+  }
+}
