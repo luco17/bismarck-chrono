@@ -9,7 +9,6 @@ import { getCollection, render } from "astro:content";
 import Base from "@/layouts/Base.astro";
 import Entry from "@/components/Entry.astro";
 import PageNav from "@/components/PageNav.astro";
-import ProgressTracker from "@/components/ProgressTracker.astro";
 import CommandJump from "@/components/CommandJump.astro";
 import { parseYearEntries } from "@/lib/chronology";
 
@@ -65,11 +64,6 @@ if (entry.data.type === "year" && entry.data.year) {
       )}
     </article>
 
-    <ProgressTracker
-      slug={entry.id}
-      title={entry.data.title}
-      order={entry.data.order}
-    />
     <PageNav prevEntry={prevEntry} nextEntry={nextEntry} />
   </main>
 

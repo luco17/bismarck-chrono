@@ -7,7 +7,8 @@
       "Bash(gzip:*)",
       "Bash(npx astro dev:*)",
       "Bash(pkill:*)",
-      "Bash(pgrep:*)"
+      "Bash(pgrep:*)",
+      "mcp__astro-docs__search_astro_docs"
     ]
   }
 }

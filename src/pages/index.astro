@@ -37,47 +37,11 @@ for (const entry of entries) {
       </p>
     </header>
 
-    <div id="resume-reading" class="resume-reading" style="display: none;">
-      <a href="#" id="resume-link">
-        <span class="resume-label">Resume reading</span>
-        <span class="resume-title" id="resume-title"></span>
-      </a>
-    </div>
-
     <TableOfContents entries={sorted} yearEntryCounts={yearEntryCounts} />
   </main>
 
   <CommandJump />
 </Base>
-
-<script>
-  /**
-   * Display the resume reading prompt if there's saved progress.
-   */
-  function initResumeReading() {
-    try {
-      const stored = localStorage.getItem("bismarck-progress");
-      if (!stored) return;
-
-      const progress = JSON.parse(stored);
-      if (!progress.furthestSlug) return;
-
-      const container = document.getElementById("resume-reading");
-      const link = document.getElementById("resume-link") as HTMLAnchorElement;
-      const title = document.getElementById("resume-title");
-
-      if (container && link && title) {
-        link.href = `/${progress.furthestSlug}`;
-        title.textContent = progress.furthestTitle || progress.furthestSlug;
-        container.style.display = "block";
-      }
-    } catch {
-      // Ignore localStorage errors
-    }
-  }
-
-  document.addEventListener("DOMContentLoaded", initResumeReading);
-</script>
 
 <style>
   .index-header {
@@ -111,40 +75,5 @@ for (const entry of entries) {
     border-radius: 4px;
     border: 1px solid var(--colour-border);
     font-size: 0.8rem;
-  }
-
-  .resume-reading {
-    background: var(--colour-accent-light);
-    padding: 1rem;
-    border-radius: 8px;
-    margin-block-end: 2rem;
-  }
-
-  .resume-reading a {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    text-decoration: none;
-    color: var(--colour-text);
-  }
-
-  .resume-label {
-    font-family: var(--font-heading);
-    font-size: 0.8rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-    color: var(--colour-muted);
-  }
-
-  .resume-title {
-    font-family: var(--font-heading);
-    font-size: 1.1rem;
-    font-weight: 600;
-    color: var(--colour-accent);
-  }
-
-  .resume-reading a:hover .resume-title {
-    text-decoration: underline;
   }
 </style>
