@@ -1,0 +1,142 @@
+---
+/**
+ * Dynamic page for rendering individual chronology content pages.
+ * Handles all pages from the content collection including preliminary
+ * sections, year pages, and analysis sections.
+ */
+
+import { getCollection, render } from "astro:content";
+import Base from "@/layouts/Base.astro";
+import Entry from "@/components/Entry.astro";
+import PageNav from "@/components/PageNav.astro";
+import ProgressTracker from "@/components/ProgressTracker.astro";
+import CommandJump from "@/components/CommandJump.astro";
+import { parseYearEntries } from "@/lib/chronology";
+
+export async function getStaticPaths() {
+  const entries = await getCollection("chronology");
+
+  // Sort by order to establish prev/next relationships
+  const sorted = [...entries].sort((a, b) => a.data.order - b.data.order);
+
+  return sorted.map((entry, index) => ({
+    params: { slug: entry.id },
+    props: {
+      entry,
+      prevEntry: index > 0 ? sorted[index - 1] : null,
+      nextEntry: index < sorted.length - 1 ? sorted[index + 1] : null,
+    },
+  }));
+}
+
+const { entry, prevEntry, nextEntry } = Astro.props;
+const { Content } = await render(entry);
+
+// For year pages, parse individual date entries for anchored navigation
+let yearEntries: ReturnType<typeof parseYearEntries> = [];
+if (entry.data.type === "year" && entry.data.year) {
+  yearEntries = parseYearEntries(entry.body ?? "", entry.data.year);
+}
+---
+
+<Base title={`${entry.data.title} | Bismarck Chronology`}>
+  <main class="page-content">
+    <nav class="breadcrumb">
+      <a href="/">Chronology</a>
+      <span aria-hidden="true">&rsaquo;</span>
+      <span>{entry.data.title}</span>
+    </nav>
+
+    <article class="content-page">
+      <header>
+        <h1>{entry.data.title}</h1>
+      </header>
+
+      {entry.data.type === "year" && yearEntries.length > 0 ? (
+        <section class="year-entries">
+          {yearEntries.map((event) => (
+            <Entry event={event} />
+          ))}
+        </section>
+      ) : (
+        <div class="prose">
+          <Content />
+        </div>
+      )}
+    </article>
+
+    <ProgressTracker
+      slug={entry.id}
+      title={entry.data.title}
+      order={entry.data.order}
+    />
+    <PageNav prevEntry={prevEntry} nextEntry={nextEntry} />
+  </main>
+
+  <CommandJump />
+</Base>
+
+<style>
+  .breadcrumb {
+    font-family: var(--font-heading);
+    font-size: 0.85rem;
+    color: var(--colour-muted);
+    margin-block-end: 1.5rem;
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+  }
+
+  .breadcrumb a {
+    color: var(--colour-accent);
+    text-decoration: none;
+  }
+
+  .breadcrumb a:hover {
+    text-decoration: underline;
+  }
+
+  .content-page header {
+    margin-block-end: 2rem;
+  }
+
+  .content-page h1 {
+    font-size: 1.8rem;
+    color: var(--colour-accent);
+    border-block-end: 2px solid var(--colour-accent-light);
+    padding-block-end: 0.5rem;
+  }
+
+  .prose :global(h2) {
+    color: var(--colour-accent);
+    margin-block: 1.5rem 0.75rem;
+  }
+
+  .prose :global(h3) {
+    margin-block: 1.25rem 0.5rem;
+  }
+
+  .prose :global(p) {
+    margin-block-end: 0.75rem;
+  }
+
+  .prose :global(ul),
+  .prose :global(ol) {
+    margin-block: 0.5rem;
+    padding-inline-start: 1.5rem;
+  }
+
+  .prose :global(li) {
+    margin-block-end: 0.3rem;
+  }
+
+  .prose :global(hr) {
+    margin-block: 2rem;
+    border: none;
+    border-block-start: 1px solid var(--colour-border);
+  }
+
+  .year-entries {
+    margin-block-start: 1rem;
+  }
+</style>

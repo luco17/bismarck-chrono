@@ -272,7 +272,9 @@ th {
   width: min(90vw, 32rem);
   margin: auto;
   inset: 0;
-  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.2);
+  box-shadow:
+    0 10px 28px rgba(0, 0, 0, 0.14),
+    0 2px 8px rgba(0, 0, 0, 0.08);
   background: var(--colour-bg);
 }
 
@@ -304,7 +306,6 @@ th {
   cursor: pointer;
 }
 
-.cmd-jump-results li:hover,
 .cmd-jump-results li.selected {
   background: var(--colour-accent-light);
 }

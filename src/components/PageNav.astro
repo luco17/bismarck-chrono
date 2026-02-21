@@ -1,0 +1,113 @@
+---
+/**
+ * Prev/Next navigation component for content pages.
+ * Displays links to adjacent pages in the chronology sequence.
+ */
+
+import type { CollectionEntry } from "astro:content";
+
+interface Props {
+  prevEntry: CollectionEntry<"chronology"> | null;
+  nextEntry: CollectionEntry<"chronology"> | null;
+}
+
+const { prevEntry, nextEntry } = Astro.props;
+---
+
+<nav class="page-nav" aria-label="Page navigation">
+  <div class="page-nav-item page-nav-prev">
+    {prevEntry ? (
+      <a href={`/${prevEntry.id}`}>
+        <span class="page-nav-label">&larr; Previous</span>
+        <span class="page-nav-title">{prevEntry.data.title}</span>
+      </a>
+    ) : (
+      <span class="page-nav-placeholder"></span>
+    )}
+  </div>
+
+  <div class="page-nav-item page-nav-next">
+    {nextEntry ? (
+      <a href={`/${nextEntry.id}`}>
+        <span class="page-nav-label">Next &rarr;</span>
+        <span class="page-nav-title">{nextEntry.data.title}</span>
+      </a>
+    ) : (
+      <span class="page-nav-placeholder"></span>
+    )}
+  </div>
+</nav>
+
+<style>
+  .page-nav {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-block-start: 3rem;
+    padding-block-start: 2rem;
+    border-block-start: 1px solid var(--colour-border);
+  }
+
+  .page-nav-item {
+    flex: 1;
+    max-width: 45%;
+  }
+
+  .page-nav-prev {
+    text-align: start;
+  }
+
+  .page-nav-next {
+    text-align: end;
+    margin-inline-start: auto;
+  }
+
+  .page-nav a {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.75rem 1rem;
+    border-radius: 6px;
+    text-decoration: none;
+    transition: background-color 0.15s;
+  }
+
+  .page-nav a:hover {
+    background: var(--colour-accent-light);
+  }
+
+  .page-nav-label {
+    font-family: var(--font-heading);
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--colour-muted);
+  }
+
+  .page-nav-title {
+    font-family: var(--font-heading);
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--colour-accent);
+  }
+
+  .page-nav-placeholder {
+    display: block;
+  }
+
+  @media (max-width: 600px) {
+    .page-nav {
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .page-nav-item {
+      max-width: 100%;
+    }
+
+    .page-nav-next {
+      text-align: start;
+    }
+  }
+</style>

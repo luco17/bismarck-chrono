@@ -1,7 +1,7 @@
 ---
 /**
- * Cmd/Ctrl+K jump palette. Indexes in-page year and date anchors and
- * filters them as the user types.
+ * Cmd/Ctrl+K jump palette with cross-page search.
+ * Fetches a JSON search index and navigates to pages and anchors.
  */
 ---
 
@@ -19,15 +19,20 @@
       x-ref="input"
     />
     <ul class="cmd-jump-results" x-show="results.length > 0">
-      <template x-for="(r, i) in results" :key="`${r.anchorId}-${i}`">
+      <template x-for="(r, i) in results" :key="`${r.slug}-${r.anchor || ''}-${i}`">
         <li
+          x-on:mouseenter="selected = i"
           x-on:click="selected = i; go()"
           x-bind:class="{ 'selected': selected === i }"
         >
           <div class="cmd-jump-result-date" x-text="r.label"></div>
+          <div class="cmd-jump-result-page" x-show="r.kind === 'entry'" x-text="r.title"></div>
         </li>
       </template>
     </ul>
+    <div class="cmd-jump-empty" x-show="query.length > 0 && results.length === 0">
+      No results found
+    </div>
     <div class="cmd-jump-hint">
       <kbd>↑↓</kbd> navigate · <kbd>Enter</kbd> jump · <kbd>Esc</kbd> close
     </div>
@@ -44,7 +49,7 @@
       const dialog = document.getElementById("cmd-jump") as HTMLDialogElement;
       if (dialog && !dialog.open) {
         dialog.showModal();
-        // Focus the input after Alpine initialises.
+        // Focus the input after Alpine initialises
         requestAnimationFrame(() => {
           const input = dialog.querySelector("input");
           if (input) input.focus();
@@ -56,21 +61,10 @@
 
 <script>
   import type { Alpine as AlpineType } from "alpinejs";
+  import type { SearchEntry, SearchIndex } from "@/lib/search-index";
 
-  interface JumpTarget {
-    anchorId: string;
-    label: string;
-    normalisedLabel: string;
-    searchText: string;
-    kind: "year" | "entry";
-    year: number;
-    order: number;
-  }
-
-  /**
-   * Normalise date-like input so fuzzy formats still match IDs and labels.
-   */
-  function normaliseDateText(value: string): string {
+  /** Normalise search query text. */
+  function normaliseQuery(value: string): string {
     return value
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, " ")
@@ -78,119 +72,32 @@
       .replace(/\s+/g, " ");
   }
 
-  /**
-   * Format a date code into a readable label.
-   */
-  function formatDateCode(dateCode: string): string {
-    const monthNames = [
-      "January",
-      "February",
-      "March",
-      "April",
-      "May",
-      "June",
-      "July",
-      "August",
-      "September",
-      "October",
-      "November",
-      "December",
-    ];
-
-    const match = dateCode.match(/^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$/);
-    if (!match) return dateCode;
-
-    const year = Number.parseInt(match[1], 10);
-    const month = match[2] ? Number.parseInt(match[2], 10) : undefined;
-    const day = match[3] ? Number.parseInt(match[3], 10) : undefined;
-
-    if (!month) return `${year}`;
-
-    const monthName = monthNames[month - 1];
-    if (!monthName) return `${year}`;
-
-    if (!day) return `${monthName}, ${year}`;
-
-    return `${day} ${monthName}, ${year}`;
-  }
-
-  /**
-   * Rank a jump target for a query so exact year jumps always surface first.
-   */
-  function rankTarget(target: JumpTarget, query: string): number {
-    const exactYear = query.match(/^\d{4}$/)?.[0];
-    if (exactYear && target.kind === "year" && String(target.year) === exactYear) {
-      return 1_000;
-    }
-    if (target.normalisedLabel === query) return 700;
-    if (target.searchText.startsWith(query)) return 500;
-    return 100;
-  }
-
-  /**
-   * Build an in-page index from year and entry IDs.
-   */
-  function collectJumpTargets(): JumpTarget[] {
-    const targets: JumpTarget[] = [];
-    const seenAnchorIds = new Set<string>();
-    let order = 0;
-
-    const yearSections = document.querySelectorAll<HTMLElement>(
-      "section.year-section[id^='y-']",
+  /** Match query tokens against normalised search text. */
+  function matchesQuery(searchText: string, query: string): boolean {
+    const queryTokens = query.split(" ").filter(Boolean);
+    const searchTokens = searchText.split(" ").filter(Boolean);
+    if (!queryTokens.length) return false;
+    return queryTokens.every((queryToken) =>
+      searchTokens.some((searchToken) => searchToken.startsWith(queryToken))
     );
+  }
 
-    for (const section of yearSections) {
-      const yearAnchorId = section.id;
-      const yearValue = yearAnchorId.replace(/^y-/, "");
-      if (!seenAnchorIds.has(yearAnchorId)) {
-        seenAnchorIds.add(yearAnchorId);
-        const label = formatDateCode(yearValue);
-        targets.push({
-          anchorId: yearAnchorId,
-          label,
-          normalisedLabel: normaliseDateText(label),
-          searchText: [
-            normaliseDateText(label),
-            normaliseDateText(yearValue),
-            normaliseDateText(yearAnchorId),
-          ].join(" "),
-          kind: "year",
-          year: Number.parseInt(yearValue, 10),
-          order: order++,
-        });
-      }
+  /** Rank a search entry for a query. */
+  function rankEntry(entry: SearchEntry, query: string): number {
+    let score = 0;
 
-      const entries = section.querySelectorAll<HTMLElement>("article.entry[id^='d-']");
-      for (const entry of entries) {
-        if (seenAnchorIds.has(entry.id)) continue;
-        seenAnchorIds.add(entry.id);
-
-        const idDate = entry.id.replace(/^d-/, "");
-        const dateCode = entry.querySelector("time")?.getAttribute("datetime") ?? idDate;
-        const timeText = entry.querySelector("time")?.textContent?.trim() ?? "";
-        const label = formatDateCode(dateCode);
-        const yearFromDateCode = Number.parseInt(dateCode.slice(0, 4), 10);
-        const searchText = [
-          normaliseDateText(label),
-          normaliseDateText(dateCode),
-          normaliseDateText(idDate),
-          normaliseDateText(timeText),
-          normaliseDateText(yearValue),
-        ].join(" ");
-
-        targets.push({
-          anchorId: entry.id,
-          label,
-          normalisedLabel: normaliseDateText(label),
-          searchText,
-          kind: "entry",
-          year: Number.isNaN(yearFromDateCode) ? Number.parseInt(yearValue, 10) : yearFromDateCode,
-          order: order++,
-        });
-      }
+    // Exact year match for page-level entries
+    const exactYear = query.match(/^\d{4}$/)?.[0];
+    if (exactYear && entry.kind === "page" && String(entry.year) === exactYear) {
+      score += 1000;
     }
 
-    return targets;
+    // Page entries rank above individual date entries for broad queries
+    if (entry.kind === "page") {
+      score += 100;
+    }
+
+    return score;
   }
 
   const registerCommandJump = () => {
@@ -199,35 +106,50 @@
 
     Alpine.data("commandJump", () => ({
       query: "",
-      results: [] as JumpTarget[],
+      results: [] as SearchEntry[],
       selected: 0,
-      _targets: null as JumpTarget[] | null,
+      _index: null as SearchEntry[] | null,
+      _loading: false,
 
-      /** Build the jump index on first use. */
-      loadTargets(): JumpTarget[] {
-        if (this._targets) return this._targets;
-        this._targets = collectJumpTargets();
-        return this._targets;
+      /** Fetch the search index from the server. */
+      async loadIndex(): Promise<SearchEntry[]> {
+        if (this._index) return this._index;
+        if (this._loading) return [];
+
+        this._loading = true;
+        try {
+          const response = await fetch("/search-index.json");
+          if (!response.ok) throw new Error("Failed to load search index");
+          const data: SearchIndex = await response.json();
+          this._index = data.entries;
+          return this._index;
+        } catch (error) {
+          console.error("Failed to load search index:", error);
+          return [];
+        } finally {
+          this._loading = false;
+        }
       },
 
-      /** Filter the jump targets against the current query. */
-      search() {
-        const targets = this.loadTargets();
-        const q = normaliseDateText(this.query);
+      /** Filter the search index against the current query. */
+      async search() {
+        const index = await this.loadIndex();
+        const q = normaliseQuery(this.query);
+
         if (!q) {
           this.results = [];
           this.selected = 0;
           return;
         }
 
-        const matches = targets.filter((target) => target.searchText.includes(q));
+        const matches = index.filter((entry) => matchesQuery(entry.searchText, q));
         const rankedMatches = matches
-          .map((target) => ({ target, score: rankTarget(target, q) }))
+          .map((entry) => ({ entry, score: rankEntry(entry, q) }))
           .sort((a, b) => {
             if (b.score !== a.score) return b.score - a.score;
-            return a.target.order - b.target.order;
+            return a.entry.sortValue - b.entry.sortValue;
           })
-          .map((item) => item.target);
+          .map((item) => item.entry);
 
         this.results = rankedMatches.slice(0, 20);
         this.selected = 0;
@@ -261,13 +183,17 @@
       go() {
         const entry = this.results[this.selected];
         if (!entry) return;
+
         this.close();
-        const target = document.getElementById(entry.anchorId);
-        if (target) {
-          target.scrollIntoView({ behavior: "smooth", block: "start" });
-          // Briefly highlight the entry.
-          history.replaceState(null, "", `#${entry.anchorId}`);
+
+        // Build the URL
+        let url = `/${entry.slug}`;
+        if (entry.anchor) {
+          url += `#${entry.anchor}`;
         }
+
+        // Navigate to the page
+        window.location.href = url;
       },
 
       close() {
@@ -280,10 +206,25 @@
     }));
   };
 
-  // Register immediately if Alpine is already running; otherwise wait for init.
+  // Register immediately if Alpine is already running; otherwise wait for init
   if ((window as unknown as { Alpine?: AlpineType }).Alpine) {
     registerCommandJump();
   } else {
     document.addEventListener("alpine:init", registerCommandJump, { once: true });
   }
 </script>
+
+<style>
+  .cmd-jump-result-page {
+    font-size: 0.75rem;
+    color: var(--colour-muted);
+    margin-block-start: 0.15rem;
+  }
+
+  .cmd-jump-empty {
+    padding: 1rem;
+    text-align: center;
+    color: var(--colour-muted);
+    font-size: 0.9rem;
+  }
+</style>

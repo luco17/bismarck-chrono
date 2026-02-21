@@ -1,54 +1,150 @@
 ---
 /**
- * Main chronology page. Renders the Early Years as static markdown,
- * then the full Almanac (1830–1867) with year sections and entries.
+ * Index page for the Bismarck chronology.
+ * Displays a table of contents grouped by section type with entry counts.
  */
 
-import CommandJump from "@/components/CommandJump.astro";
-import Entry from "@/components/Entry.astro";
-import YearRail from "@/components/YearRail.astro";
+import { getCollection } from "astro:content";
 import Base from "@/layouts/Base.astro";
-import { parseChronology, renderMarkdown } from "@/lib/chronology";
+import TableOfContents from "@/components/TableOfContents.astro";
+import CommandJump from "@/components/CommandJump.astro";
+import { parseYearEntries } from "@/lib/chronology";
 
-const chronology = parseChronology();
+// Get all entries sorted by order
+const entries = await getCollection("chronology");
+const sorted = [...entries].sort((a, b) => a.data.order - b.data.order);
 
-const earlyYearsHtml = renderMarkdown(chronology.earlyYears);
+// Count entries for each year page
+const yearEntryCounts = new Map<string, number>();
+for (const entry of entries) {
+  if (entry.data.type === "year" && entry.data.year) {
+    const yearEntries = parseYearEntries(entry.body ?? "", entry.data.year);
+    yearEntryCounts.set(entry.id, yearEntries.length);
+  }
+}
 ---
 
 <Base title="Bismarck: A Chronology">
-  <div class="page-layout">
-    <YearRail years={chronology.years} yearCounts={chronology.yearCounts} />
+  <main class="page-content">
+    <header class="index-header">
+      <h1>Bismarck: A Chronology</h1>
+      <p class="index-subtitle">
+        A chronology and case study of the "unrecognised simplicities of high performance"
+      </p>
+      <p class="index-meta">
+        45 pages &middot; 1806–1867 &middot;
+        <kbd>⌘K</kbd> to search
+      </p>
+    </header>
 
-    <main class="page-content">
-      <header>
-        <h1>Bismarck: A Chronology</h1>
-        <p>
-          <a href="/intro">Read the introduction &rarr;</a>
-        </p>
-      </header>
+    <div id="resume-reading" class="resume-reading" style="display: none;">
+      <a href="#" id="resume-link">
+        <span class="resume-label">Resume reading</span>
+        <span class="resume-title" id="resume-title"></span>
+      </a>
+    </div>
 
-      <section id="early-years" class="early-years" style="scroll-margin-top: 5rem">
-        <div set:html={earlyYearsHtml} />
-      </section>
-
-      {chronology.years.map((year) => {
-        const events = chronology.yearIndex.get(year) ?? [];
-        const heading = events[0]?.yearHeading ?? String(year);
-        return (
-          <section
-            id={`y-${year}`}
-            class="year-section"
-            data-year={String(year)}
-          >
-            <h2 class="year-heading">{heading}</h2>
-            {events.map((event) => (
-              <Entry event={event} />
-            ))}
-          </section>
-        );
-      })}
-    </main>
-  </div>
+    <TableOfContents entries={sorted} yearEntryCounts={yearEntryCounts} />
+  </main>
 
   <CommandJump />
 </Base>
+
+<script>
+  /**
+   * Display the resume reading prompt if there's saved progress.
+   */
+  function initResumeReading() {
+    try {
+      const stored = localStorage.getItem("bismarck-progress");
+      if (!stored) return;
+
+      const progress = JSON.parse(stored);
+      if (!progress.furthestSlug) return;
+
+      const container = document.getElementById("resume-reading");
+      const link = document.getElementById("resume-link") as HTMLAnchorElement;
+      const title = document.getElementById("resume-title");
+
+      if (container && link && title) {
+        link.href = `/${progress.furthestSlug}`;
+        title.textContent = progress.furthestTitle || progress.furthestSlug;
+        container.style.display = "block";
+      }
+    } catch {
+      // Ignore localStorage errors
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", initResumeReading);
+</script>
+
+<style>
+  .index-header {
+    text-align: center;
+    margin-block-end: 2rem;
+    padding-block-end: 2rem;
+    border-block-end: 1px solid var(--colour-border);
+  }
+
+  .index-header h1 {
+    font-size: 2rem;
+    margin-block-end: 0.5rem;
+  }
+
+  .index-subtitle {
+    font-style: italic;
+    color: var(--colour-muted);
+    margin-block-end: 0.75rem;
+  }
+
+  .index-meta {
+    font-family: var(--font-heading);
+    font-size: 0.85rem;
+    color: var(--colour-muted);
+  }
+
+  .index-meta kbd {
+    font-family: var(--font-mono);
+    background: var(--colour-rail-bg);
+    padding: 0.15rem 0.4rem;
+    border-radius: 4px;
+    border: 1px solid var(--colour-border);
+    font-size: 0.8rem;
+  }
+
+  .resume-reading {
+    background: var(--colour-accent-light);
+    padding: 1rem;
+    border-radius: 8px;
+    margin-block-end: 2rem;
+  }
+
+  .resume-reading a {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    text-decoration: none;
+    color: var(--colour-text);
+  }
+
+  .resume-label {
+    font-family: var(--font-heading);
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--colour-muted);
+  }
+
+  .resume-title {
+    font-family: var(--font-heading);
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--colour-accent);
+  }
+
+  .resume-reading a:hover .resume-title {
+    text-decoration: underline;
+  }
+</style>

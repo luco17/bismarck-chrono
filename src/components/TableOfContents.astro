@@ -1,0 +1,186 @@
+---
+/**
+ * Table of contents for the index page.
+ * Groups pages by section type and displays entry counts for year pages.
+ */
+
+import type { CollectionEntry } from "astro:content";
+
+interface Props {
+  entries: CollectionEntry<"chronology">[];
+  yearEntryCounts: Map<string, number>;
+}
+
+const { entries, yearEntryCounts } = Astro.props;
+
+// Group entries by type
+const preliminary = entries.filter((e) => e.data.type === "preliminary");
+const earlyYears = entries.filter((e) => e.data.type === "early-years");
+const years = entries.filter((e) => e.data.type === "year");
+const analysis = entries.filter((e) => e.data.type === "analysis");
+
+// Split years by the Schleswig-Holstein analysis
+// Find the order of the analysis section
+const analysisOrder = analysis[0]?.data.order ?? 40;
+const yearsBeforeAnalysis = years.filter((e) => e.data.order < analysisOrder);
+const yearsAfterAnalysis = years.filter((e) => e.data.order > analysisOrder);
+---
+
+<nav class="toc" aria-label="Table of contents">
+  <section class="toc-section">
+    <h2>Preliminary</h2>
+    <ul>
+      {preliminary.map((entry) => (
+        <li>
+          <a href={`/${entry.id}`}>{entry.data.title}</a>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="toc-section">
+    <h2>Background</h2>
+    <ul>
+      {earlyYears.map((entry) => (
+        <li>
+          <a href={`/${entry.id}`}>{entry.data.title}</a>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="toc-section">
+    <h2>Chronology: 1830–1863</h2>
+    <ul class="toc-years">
+      {yearsBeforeAnalysis.map((entry) => {
+        const count = yearEntryCounts.get(entry.id) ?? 0;
+        return (
+          <li>
+            <a href={`/${entry.id}`}>
+              <span class="toc-year-label">{entry.data.title}</span>
+              {count > 0 && (
+                <span class="toc-year-count">{count} entries</span>
+              )}
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+  </section>
+
+  <section class="toc-section toc-section-analysis">
+    <h2>Analysis</h2>
+    <ul>
+      {analysis.map((entry) => (
+        <li>
+          <a href={`/${entry.id}`}>{entry.data.title}</a>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="toc-section">
+    <h2>Chronology: 1864–1867</h2>
+    <ul class="toc-years">
+      {yearsAfterAnalysis.map((entry) => {
+        const count = yearEntryCounts.get(entry.id) ?? 0;
+        return (
+          <li>
+            <a href={`/${entry.id}`}>
+              <span class="toc-year-label">{entry.data.title}</span>
+              {count > 0 && (
+                <span class="toc-year-count">{count} entries</span>
+              )}
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+  </section>
+</nav>
+
+<style>
+  .toc {
+    margin-block: 2rem;
+  }
+
+  .toc-section {
+    margin-block-end: 2rem;
+  }
+
+  .toc-section h2 {
+    font-family: var(--font-heading);
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--colour-accent);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-block-end: 0.75rem;
+    padding-block-end: 0.4rem;
+    border-block-end: 2px solid var(--colour-accent-light);
+  }
+
+  .toc ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  .toc li {
+    margin-block-end: 0.3rem;
+  }
+
+  .toc a {
+    display: block;
+    padding: 0.4rem 0.6rem;
+    border-radius: 4px;
+    text-decoration: none;
+    color: var(--colour-text);
+    transition: background-color 0.15s;
+  }
+
+  .toc a:hover {
+    background: var(--colour-accent-light);
+  }
+
+  .toc-years {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 0.25rem 1rem;
+  }
+
+  .toc-years a {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .toc-year-label {
+    font-family: var(--font-heading);
+    font-weight: 600;
+  }
+
+  .toc-year-count {
+    font-size: 0.75rem;
+    color: var(--colour-muted);
+    white-space: nowrap;
+  }
+
+  .toc-section-analysis {
+    background: var(--colour-accent-light);
+    padding: 1rem;
+    border-radius: 8px;
+    margin-inline: -1rem;
+  }
+
+  .toc-section-analysis h2 {
+    border-block-end-color: var(--colour-accent);
+  }
+
+  @media (max-width: 600px) {
+    .toc-years {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

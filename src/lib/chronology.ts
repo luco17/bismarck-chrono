@@ -1,13 +1,11 @@
 /**
- * Parser for bismarck.md — extracts preamble, early years, and structured
- * chronological events from the Almanac (1830–1867).
+ * Parser for year page content — extracts structured chronological events
+ * from markdown text.
  *
- * Runs at build time. All downstream pages and components consume the
- * outputs of parseChronology().
+ * Used by [slug].astro to render individual date entries with anchors
+ * for year pages from the content collection.
  */
 
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { unified } from "unified";
 import remarkParse from "remark-parse";
 import remarkRehype from "remark-rehype";
@@ -26,21 +24,6 @@ export interface ChronoEvent {
   slug: string; // e.g. "1864-03-07", "1864-03", "1864"
   text: string; // full markdown body of the entry (after the date prefix)
   yearHeading: string; // the ### heading, e.g. "1836, age 21"
-}
-
-export interface Chronology {
-  /** Markdown before `## CHRONOLOGY` — quotes, essays, tables. */
-  preamble: string;
-  /** Markdown between `## CHRONOLOGY` and `### 1830` — the early unstructured years. */
-  earlyYears: string;
-  /** Parsed events from ### 1830 onward. */
-  events: ChronoEvent[];
-  /** Events grouped by year. */
-  yearIndex: Map<number, ChronoEvent[]>;
-  /** Event count per year (for density bars). */
-  yearCounts: Map<number, number>;
-  /** Ordered list of years present in the almanac. */
-  years: number[];
 }
 
 // ---------------------------------------------------------------------------
@@ -83,18 +66,15 @@ const FUZZY_PREFIXES = ["end of", "end", "late", "early", "mid-", "mid"];
 
 /**
  * Check whether text starts with a fuzzy time prefix (End, Late, Early, Mid)
- * followed by a month name or year. "Late April" is fuzzy, "Late afternoon" is not.
+ * followed by a month name or year.
  */
 function hasFuzzyPrefix(text: string): boolean {
   const lower = text.toLowerCase();
   for (const prefix of FUZZY_PREFIXES) {
     if (lower.startsWith(prefix + " ")) {
       const rest = lower.slice(prefix.length).trim();
-      // The word after the prefix must be a month name, a year, or another
-      // fuzzy qualifier (e.g. "End of August" — "of" then month).
       const firstWord = rest.split(/\s+/)[0];
       if (firstWord === "of") {
-        // "End of August" — check the word after "of"
         const secondWord = rest.split(/\s+/)[1];
         return secondWord ? findMonth(secondWord) !== undefined : false;
       }
@@ -124,7 +104,6 @@ function parseBoldDate(
 } | null {
   const trimmed = boldText.trim();
 
-  // Reject obvious non-dates: if it has no month name and no 4-digit year, skip.
   const has4DigitYear = /\b\d{4}\b/.test(trimmed);
   const hasMonth = findMonth(trimmed) !== undefined;
 
@@ -132,15 +111,13 @@ function parseBoldDate(
     return null;
   }
 
-  // Extract an explicit 4-digit year if present.
   const yearMatch = trimmed.match(/\b(\d{4})\b/);
   const explicitYear = yearMatch ? parseInt(yearMatch[1], 10) : undefined;
   const year = explicitYear ?? contextYear;
 
-  // Fuzzy prefix? (End, Late, Early, Mid)
   const isFuzzy = hasFuzzyPrefix(trimmed);
 
-  // Try to match: day(s) month year — e.g. "1 April 1815", "10-11 February 1818"
+  // Try to match: day(s) month year
   const dayMonthYear = trimmed.match(
     /^(?:[\w-]+\s+)?(\d{1,2})(?:-\d{1,2})?\s+(\w+)(?:\s+\d{4})?/,
   );
@@ -158,25 +135,20 @@ function parseBoldDate(
     }
   }
 
-  // Month-year or month-only: "March 1815", "September", "May-June"
+  // Month-year or month-only
   const month = findMonth(trimmed);
   if (month) {
     if (isFuzzy) {
       return { year, month, precision: "fuzzy", rawDate: trimmed };
     }
-    // Check for month range like "May-June" — fuzzy
-    const monthRange = trimmed.match(
-      /^(\w+)\s*[-–]\s*(\w+)$/,
-    );
+    const monthRange = trimmed.match(/^(\w+)\s*[-–]\s*(\w+)$/);
     if (monthRange && findMonth(monthRange[1]) && findMonth(monthRange[2])) {
       return { year, month, precision: "fuzzy", rawDate: trimmed };
     }
     return { year, month, precision: "month", rawDate: trimmed };
   }
 
-  // Year-only: e.g. "1830", "1811-16", "1819 (UK)".
-  // Must be just digits, hyphens, spaces, and an optional parenthetical.
-  // Rejects sentences that happen to contain a year like "1832 Reform Act."
+  // Year-only
   if (has4DigitYear && !hasMonth && /^\d{4}(-\d{1,4})?(\s*\([^)]*\))?$/.test(trimmed)) {
     return { year, precision: "year", rawDate: trimmed };
   }
@@ -185,7 +157,7 @@ function parseBoldDate(
 }
 
 // ---------------------------------------------------------------------------
-// Slug and anchor ID generation
+// Slug generation
 // ---------------------------------------------------------------------------
 
 function pad2(n: number): string {
@@ -208,77 +180,49 @@ function makeSlug(event: Pick<ChronoEvent, "year" | "month" | "day">): string {
 
 function deduplicateSlugs(events: ChronoEvent[]): void {
   const seen = new Map<string, number>();
+
   for (const event of events) {
-    const count = seen.get(event.slug) ?? 0;
+    const baseSlug = event.slug;
+    const count = seen.get(baseSlug) ?? 0;
+    const nextCount = count + 1;
+    seen.set(baseSlug, nextCount);
+
     if (count > 0) {
-      event.slug = `${event.slug}-${count + 1}`;
+      event.slug = `${baseSlug}-entry-${nextCount}`;
     }
-    seen.set(event.slug.replace(/-\d+$/, ""), count + 1);
   }
 }
 
 // ---------------------------------------------------------------------------
-// Main parser
+// Markdown rendering
 // ---------------------------------------------------------------------------
 
-/** Convert a markdown string to HTML using Astro's bundled remark/rehype. */
 const mdProcessor = unified()
   .use(remarkParse)
   .use(remarkRehype, { allowDangerousHtml: true })
   .use(rehypeStringify, { allowDangerousHtml: true });
 
+/** Convert a markdown string to HTML. */
 export function renderMarkdown(md: string): string {
   return mdProcessor.processSync(md).toString();
 }
 
-/** Regex to detect a bold prefix at the start of a line. */
-const BOLD_PREFIX_RE = /^\*\*(.+?)\*\*/;
+// ---------------------------------------------------------------------------
+// Year entry parser
+// ---------------------------------------------------------------------------
 
-/** Regex to detect a year heading. */
+const BOLD_PREFIX_RE = /^\*\*(.+?)\*\*/;
 const YEAR_HEADING_RE = /^###\s+(\d{4})\b(.*)/;
 
-/** Regex to detect the chronology boundary. */
-const CHRONOLOGY_HEADING_RE = /^##\s+CHRONOLOGY\b/i;
-
-export function parseChronology(markdownPath?: string): Chronology {
-  const filePath =
-    markdownPath ?? resolve(import.meta.dirname ?? ".", "../../bismarck.md");
-  const raw = readFileSync(filePath, "utf-8");
-  const lines = raw.split("\n");
-
-  // --- Phase 1: Split into three sections ---
-
-  let chronologyStart = -1;
-  let almanacStart = -1;
-
-  for (let i = 0; i < lines.length; i++) {
-    if (chronologyStart === -1 && CHRONOLOGY_HEADING_RE.test(lines[i])) {
-      chronologyStart = i;
-    }
-    if (chronologyStart !== -1 && almanacStart === -1) {
-      const match = lines[i].match(YEAR_HEADING_RE);
-      if (match) {
-        almanacStart = i;
-        break;
-      }
-    }
-  }
-
-  if (chronologyStart === -1) {
-    throw new Error("Could not find '## CHRONOLOGY' heading in markdown");
-  }
-  if (almanacStart === -1) {
-    throw new Error("Could not find first ### year heading after CHRONOLOGY");
-  }
-
-  const preamble = lines.slice(0, chronologyStart).join("\n").trim();
-  const earlyYears = lines.slice(chronologyStart, almanacStart).join("\n").trim();
-
-  // --- Phase 2: Parse the Almanac (### 1830 onward) ---
-
+/**
+ * Parse date entries from a year page's markdown content.
+ * Used by [slug].astro to render individual entries with anchors.
+ */
+export function parseYearEntries(markdown: string, contextYear: number): ChronoEvent[] {
+  const lines = markdown.split("\n");
   const events: ChronoEvent[] = [];
-  let currentYear = 0;
-  let currentYearHeading = "";
+
+  let currentYearHeading = String(contextYear);
   let currentEvent: Partial<ChronoEvent> | null = null;
   let textLines: string[] = [];
 
@@ -300,22 +244,18 @@ export function parseChronology(markdownPath?: string): Chronology {
     textLines = [];
   }
 
-  for (let i = almanacStart; i < lines.length; i++) {
-    const line = lines[i];
-
-    // Check for year heading.
+  for (const line of lines) {
+    // Check for year heading
     const headingMatch = line.match(YEAR_HEADING_RE);
     if (headingMatch) {
-      flushEvent();
-      currentYear = parseInt(headingMatch[1], 10);
       currentYearHeading = line.replace(/^###\s+/, "").trim();
       continue;
     }
 
-    // Check for bold prefix (potential date entry).
+    // Check for bold prefix (potential date entry)
     const boldMatch = line.match(BOLD_PREFIX_RE);
     if (boldMatch) {
-      const parsed = parseBoldDate(boldMatch[1], currentYear);
+      const parsed = parseBoldDate(boldMatch[1], contextYear);
       if (parsed) {
         flushEvent();
         currentEvent = {
@@ -326,53 +266,22 @@ export function parseChronology(markdownPath?: string): Chronology {
           rawDate: parsed.rawDate,
           yearHeading: currentYearHeading,
         };
-        // The rest of the line after the bold prefix is the start of the text.
         const afterBold = line.replace(BOLD_PREFIX_RE, "").trim();
         if (afterBold) {
           textLines.push(afterBold);
         }
         continue;
       }
-      // Bold text that didn't parse as a date — treat as content.
     }
 
-    // Regular line — attach to current event or skip.
+    // Regular line — attach to current event
     if (currentEvent) {
       textLines.push(line);
     }
-    // Lines before the first event in a year are year-level context.
-    // We attach them to the year by creating a year-level event if needed.
   }
 
-  // Flush the last event.
   flushEvent();
-
-  // Deduplicate slugs (e.g. multiple entries for "1818").
   deduplicateSlugs(events);
 
-  // --- Phase 3: Build indexes ---
-
-  const yearIndex = new Map<number, ChronoEvent[]>();
-  const yearCounts = new Map<number, number>();
-  const years: number[] = [];
-
-  for (const event of events) {
-    if (!yearIndex.has(event.year)) {
-      yearIndex.set(event.year, []);
-      years.push(event.year);
-    }
-    yearIndex.get(event.year)!.push(event);
-    yearCounts.set(event.year, (yearCounts.get(event.year) ?? 0) + 1);
-  }
-
-  years.sort((a, b) => a - b);
-
-  return {
-    preamble,
-    earlyYears,
-    events,
-    yearIndex,
-    yearCounts,
-    years,
-  };
+  return events;
 }
