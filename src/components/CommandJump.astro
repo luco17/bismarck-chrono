@@ -1,7 +1,7 @@
 ---
 /**
- * Cmd/Ctrl+K search palette. Fetches search.json lazily on first open,
- * then filters results as the user types. Keyboard-navigable.
+ * Cmd/Ctrl+K jump palette. Indexes in-page year and date anchors and
+ * filters them as the user types.
  */
 ---
 
@@ -10,7 +10,7 @@
     <input
       class="cmd-jump-input"
       type="text"
-      placeholder="Jump to a year or date… e.g. 1864, March 1848"
+      placeholder="Jump to a year or date… e.g. 1866, March 1866, 3 March 1866"
       x-model="query"
       x-on:input="search()"
       x-on:keydown.arrow-down.prevent="moveDown()"
@@ -19,13 +19,12 @@
       x-ref="input"
     />
     <ul class="cmd-jump-results" x-show="results.length > 0">
-      <template x-for="(r, i) in results" :key="r.anchorId">
+      <template x-for="(r, i) in results" :key="`${r.anchorId}-${i}`">
         <li
           x-on:click="selected = i; go()"
           x-bind:class="{ 'selected': selected === i }"
         >
-          <div class="cmd-jump-result-date" x-text="formatDate(r)"></div>
-          <div class="cmd-jump-result-preview" x-text="r.textPreview"></div>
+          <div class="cmd-jump-result-date" x-text="r.label"></div>
         </li>
       </template>
     </ul>
@@ -58,83 +57,204 @@
 <script>
   import type { Alpine as AlpineType } from "alpinejs";
 
-  interface SearchEntry {
-    slug: string;
-    rawDate: string;
-    textPreview: string;
-    year: number;
+  interface JumpTarget {
     anchorId: string;
+    label: string;
+    normalisedLabel: string;
+    searchText: string;
+    kind: "year" | "entry";
+    year: number;
+    order: number;
   }
 
-  document.addEventListener("alpine:init", () => {
-    const Alpine = (window as unknown as { Alpine: AlpineType }).Alpine;
+  /**
+   * Normalise date-like input so fuzzy formats still match IDs and labels.
+   */
+  function normaliseDateText(value: string): string {
+    return value
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim()
+      .replace(/\s+/g, " ");
+  }
+
+  /**
+   * Format a date code into a readable label.
+   */
+  function formatDateCode(dateCode: string): string {
+    const monthNames = [
+      "January",
+      "February",
+      "March",
+      "April",
+      "May",
+      "June",
+      "July",
+      "August",
+      "September",
+      "October",
+      "November",
+      "December",
+    ];
+
+    const match = dateCode.match(/^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$/);
+    if (!match) return dateCode;
+
+    const year = Number.parseInt(match[1], 10);
+    const month = match[2] ? Number.parseInt(match[2], 10) : undefined;
+    const day = match[3] ? Number.parseInt(match[3], 10) : undefined;
+
+    if (!month) return `${year}`;
+
+    const monthName = monthNames[month - 1];
+    if (!monthName) return `${year}`;
+
+    if (!day) return `${monthName}, ${year}`;
+
+    return `${day} ${monthName}, ${year}`;
+  }
+
+  /**
+   * Rank a jump target for a query so exact year jumps always surface first.
+   */
+  function rankTarget(target: JumpTarget, query: string): number {
+    const exactYear = query.match(/^\d{4}$/)?.[0];
+    if (exactYear && target.kind === "year" && String(target.year) === exactYear) {
+      return 1_000;
+    }
+    if (target.normalisedLabel === query) return 700;
+    if (target.searchText.startsWith(query)) return 500;
+    return 100;
+  }
+
+  /**
+   * Build an in-page index from year and entry IDs.
+   */
+  function collectJumpTargets(): JumpTarget[] {
+    const targets: JumpTarget[] = [];
+    const seenAnchorIds = new Set<string>();
+    let order = 0;
+
+    const yearSections = document.querySelectorAll<HTMLElement>(
+      "section.year-section[id^='y-']",
+    );
+
+    for (const section of yearSections) {
+      const yearAnchorId = section.id;
+      const yearValue = yearAnchorId.replace(/^y-/, "");
+      if (!seenAnchorIds.has(yearAnchorId)) {
+        seenAnchorIds.add(yearAnchorId);
+        const label = formatDateCode(yearValue);
+        targets.push({
+          anchorId: yearAnchorId,
+          label,
+          normalisedLabel: normaliseDateText(label),
+          searchText: [
+            normaliseDateText(label),
+            normaliseDateText(yearValue),
+            normaliseDateText(yearAnchorId),
+          ].join(" "),
+          kind: "year",
+          year: Number.parseInt(yearValue, 10),
+          order: order++,
+        });
+      }
+
+      const entries = section.querySelectorAll<HTMLElement>("article.entry[id^='d-']");
+      for (const entry of entries) {
+        if (seenAnchorIds.has(entry.id)) continue;
+        seenAnchorIds.add(entry.id);
+
+        const idDate = entry.id.replace(/^d-/, "");
+        const dateCode = entry.querySelector("time")?.getAttribute("datetime") ?? idDate;
+        const timeText = entry.querySelector("time")?.textContent?.trim() ?? "";
+        const label = formatDateCode(dateCode);
+        const yearFromDateCode = Number.parseInt(dateCode.slice(0, 4), 10);
+        const searchText = [
+          normaliseDateText(label),
+          normaliseDateText(dateCode),
+          normaliseDateText(idDate),
+          normaliseDateText(timeText),
+          normaliseDateText(yearValue),
+        ].join(" ");
+
+        targets.push({
+          anchorId: entry.id,
+          label,
+          normalisedLabel: normaliseDateText(label),
+          searchText,
+          kind: "entry",
+          year: Number.isNaN(yearFromDateCode) ? Number.parseInt(yearValue, 10) : yearFromDateCode,
+          order: order++,
+        });
+      }
+    }
+
+    return targets;
+  }
+
+  const registerCommandJump = () => {
+    const Alpine = (window as unknown as { Alpine?: AlpineType }).Alpine;
+    if (!Alpine) return;
 
     Alpine.data("commandJump", () => ({
       query: "",
-      results: [] as SearchEntry[],
+      results: [] as JumpTarget[],
       selected: 0,
-      _index: null as SearchEntry[] | null,
-      _loading: false,
+      _targets: null as JumpTarget[] | null,
 
-      /** Lazily fetch the search index on first use. */
-      async loadIndex(): Promise<SearchEntry[]> {
-        if (this._index) return this._index;
-        if (this._loading) return [];
-        this._loading = true;
-        try {
-          const resp = await fetch("/search.json");
-          this._index = await resp.json();
-        } catch {
-          this._index = [];
-        }
-        this._loading = false;
-        return this._index!;
+      /** Build the jump index on first use. */
+      loadTargets(): JumpTarget[] {
+        if (this._targets) return this._targets;
+        this._targets = collectJumpTargets();
+        return this._targets;
       },
 
-      /** Filter the index against the current query. */
-      async search() {
-        const index = await this.loadIndex();
-        const q = this.query.trim().toLowerCase();
+      /** Filter the jump targets against the current query. */
+      search() {
+        const targets = this.loadTargets();
+        const q = normaliseDateText(this.query);
         if (!q) {
           this.results = [];
           this.selected = 0;
           return;
         }
 
-        // Match against year, rawDate, and text preview.
-        const matches = index.filter((entry) => {
-          const yearStr = String(entry.year);
-          if (yearStr === q) return true;
-          if (entry.rawDate.toLowerCase().includes(q)) return true;
-          if (entry.textPreview.toLowerCase().includes(q)) return true;
-          // Try "month year" format e.g. "march 1848"
-          const fullDate = `${entry.rawDate} ${entry.year}`.toLowerCase();
-          if (fullDate.includes(q)) return true;
-          return false;
-        });
+        const matches = targets.filter((target) => target.searchText.includes(q));
+        const rankedMatches = matches
+          .map((target) => ({ target, score: rankTarget(target, q) }))
+          .sort((a, b) => {
+            if (b.score !== a.score) return b.score - a.score;
+            return a.target.order - b.target.order;
+          })
+          .map((item) => item.target);
 
-        this.results = matches.slice(0, 20);
+        this.results = rankedMatches.slice(0, 20);
         this.selected = 0;
-      },
-
-      /** Format the date for display in results. */
-      formatDate(entry: SearchEntry): string {
-        if (entry.rawDate.match(/^\d{4}/)) {
-          return entry.rawDate;
-        }
-        return `${entry.rawDate} ${entry.year}`;
       },
 
       moveDown() {
         if (this.selected < this.results.length - 1) {
           this.selected++;
+          this.scrollSelectedIntoView();
         }
       },
 
       moveUp() {
         if (this.selected > 0) {
           this.selected--;
+          this.scrollSelectedIntoView();
         }
+      },
+
+      /** Keep the highlighted result visible while navigating by keyboard. */
+      scrollSelectedIntoView() {
+        queueMicrotask(() => {
+          const selectedItem = document.querySelector<HTMLElement>(
+            "#cmd-jump .cmd-jump-results li.selected",
+          );
+          selectedItem?.scrollIntoView({ block: "nearest" });
+        });
       },
 
       /** Navigate to the selected result. */
@@ -158,5 +278,12 @@
         this.selected = 0;
       },
     }));
-  });
+  };
+
+  // Register immediately if Alpine is already running; otherwise wait for init.
+  if ((window as unknown as { Alpine?: AlpineType }).Alpine) {
+    registerCommandJump();
+  } else {
+    document.addEventListener("alpine:init", registerCommandJump, { once: true });
+  }
 </script>

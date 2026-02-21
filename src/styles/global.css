@@ -270,6 +270,8 @@ th {
   border-radius: 8px;
   padding: 0;
   width: min(90vw, 32rem);
+  margin: auto;
+  inset: 0;
   box-shadow: 0 16px 48px rgba(0, 0, 0, 0.2);
   background: var(--colour-bg);
 }
@@ -311,14 +313,6 @@ th {
   font-family: var(--font-heading);
   font-weight: 600;
   font-size: 0.85rem;
-}
-
-.cmd-jump-result-preview {
-  font-size: 0.8rem;
-  color: var(--colour-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .cmd-jump-hint {

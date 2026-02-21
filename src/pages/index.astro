@@ -4,7 +4,6 @@
  * then the full Almanac (1830–1867) with year sections and entries.
  */
 
-import { writeFileSync, mkdirSync } from "node:fs";
 import CommandJump from "@/components/CommandJump.astro";
 import Entry from "@/components/Entry.astro";
 import YearRail from "@/components/YearRail.astro";
@@ -14,17 +13,6 @@ import { parseChronology, renderMarkdown } from "@/lib/chronology";
 const chronology = parseChronology();
 
 const earlyYearsHtml = renderMarkdown(chronology.earlyYears);
-
-// Write search.json to public/ for the command jump to fetch lazily.
-// Trim previews to 60 chars to keep the file small.
-const searchJson = chronology.searchEntries.map((e) => ({
-  ...e,
-  textPreview: e.textPreview.length > 60
-    ? e.textPreview.slice(0, 60).trimEnd() + "…"
-    : e.textPreview,
-}));
-mkdirSync("public", { recursive: true });
-writeFileSync("public/search.json", JSON.stringify(searchJson));
 ---
 
 <Base title="Bismarck: A Chronology">

@@ -28,14 +28,6 @@ export interface ChronoEvent {
   yearHeading: string; // the ### heading, e.g. "1836, age 21"
 }
 
-export interface SearchEntry {
-  slug: string;
-  rawDate: string;
-  textPreview: string;
-  year: number;
-  anchorId: string;
-}
-
 export interface Chronology {
   /** Markdown before `## CHRONOLOGY` — quotes, essays, tables. */
   preamble: string;
@@ -47,8 +39,6 @@ export interface Chronology {
   yearIndex: Map<number, ChronoEvent[]>;
   /** Event count per year (for density bars). */
   yearCounts: Map<number, number>;
-  /** Lightweight records for the search index. */
-  searchEntries: SearchEntry[];
   /** Ordered list of years present in the almanac. */
   years: number[];
 }
@@ -212,10 +202,6 @@ function makeSlug(event: Pick<ChronoEvent, "year" | "month" | "day">): string {
   return `${event.year}`;
 }
 
-function makeAnchorId(slug: string): string {
-  return `d-${slug}`;
-}
-
 // ---------------------------------------------------------------------------
 // Duplicate slug handling
 // ---------------------------------------------------------------------------
@@ -229,21 +215,6 @@ function deduplicateSlugs(events: ChronoEvent[]): void {
     }
     seen.set(event.slug.replace(/-\d+$/, ""), count + 1);
   }
-}
-
-// ---------------------------------------------------------------------------
-// Text preview for search index
-// ---------------------------------------------------------------------------
-
-function makePreview(text: string, maxLength = 100): string {
-  // Strip markdown formatting, collapse whitespace, truncate.
-  const clean = text
-    .replace(/\*\*[^*]+\*\*/g, "") // bold
-    .replace(/[_*`#>\[\]]/g, "") // other markdown chars
-    .replace(/\s+/g, " ")
-    .trim();
-  if (clean.length <= maxLength) return clean;
-  return clean.slice(0, maxLength).trimEnd() + "…";
 }
 
 // ---------------------------------------------------------------------------
@@ -396,23 +367,12 @@ export function parseChronology(markdownPath?: string): Chronology {
 
   years.sort((a, b) => a - b);
 
-  // --- Phase 4: Build search entries ---
-
-  const searchEntries: SearchEntry[] = events.map((e) => ({
-    slug: e.slug,
-    rawDate: e.rawDate,
-    textPreview: makePreview(e.text),
-    year: e.year,
-    anchorId: makeAnchorId(e.slug),
-  }));
-
   return {
     preamble,
     earlyYears,
     events,
     yearIndex,
     yearCounts,
-    searchEntries,
     years,
   };
 }
