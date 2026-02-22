@@ -11,7 +11,10 @@ interface Props {
   description?: string;
 }
 
-const { title, description = "A chronology of Bismarck's life" } = Astro.props;
+const { title, description = "A chronology and case study of the unrecognised simplicities of high performance" } = Astro.props;
+
+const siteName = "Bismarck: A Chronology";
+const siteUrl = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : Astro.url.pathname;
 ---
 
 <html lang="en">
@@ -19,9 +22,22 @@ const { title, description = "A chronology of Bismarck's life" } = Astro.props;
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
+    <meta name="generator" content={Astro.generator} />
+    <meta name="keywords" content="Bismarck, chronology, history, Prussia, Germany, Dominic Cummings, high performance" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="icon" href="/favicon.ico" />
     <title>{title}</title>
+
+    <meta property="og:url" content={siteUrl} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={siteName} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content="/bismarckOG.webp" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content="/bismarckOG.webp" />
   </head>
   <body>
     <slot />
