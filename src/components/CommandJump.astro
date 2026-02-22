@@ -30,7 +30,7 @@
         </li>
       </template>
     </ul>
-    <div class="cmd-jump-empty" x-show="query.length > 0 && results.length === 0">
+    <div class="cmd-jump-empty" x-show="query.length > 0 && results.length === 0" x-cloak>
       No results found
     </div>
     <div class="cmd-jump-hint">
@@ -131,18 +131,33 @@
         }
       },
 
+      /** Synthetic "Home" entry always available in the palette. */
+      _homeEntry: {
+        slug: "",
+        label: "Home",
+        title: "Table of Contents",
+        kind: "page",
+        searchText: "home index table of contents",
+        sortValue: -1,
+      } as SearchEntry,
+
       /** Filter the search index against the current query. */
       async search() {
         const index = await this.loadIndex();
         const q = normaliseQuery(this.query);
 
         if (!q) {
-          this.results = [];
+          this.results = [this._homeEntry];
           this.selected = 0;
           return;
         }
 
         const matches = index.filter((entry) => matchesQuery(entry.searchText, q));
+
+        if (matchesQuery(this._homeEntry.searchText, q)) {
+          matches.unshift(this._homeEntry);
+        }
+
         const rankedMatches = matches
           .map((entry) => ({ entry, score: rankEntry(entry, q) }))
           .sort((a, b) => {

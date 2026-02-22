@@ -1,101 +1,71 @@
 ---
 /**
  * Table of contents for the index page.
- * Groups pages by section type and displays entry counts for year pages.
+ * Groups pages by section type.
  */
 
 import type { CollectionEntry } from "astro:content";
 
 interface Props {
   entries: CollectionEntry<"chronology">[];
-  yearEntryCounts: Map<string, number>;
 }
 
-const { entries, yearEntryCounts } = Astro.props;
+const { entries } = Astro.props;
 
 // Group entries by type
 const preliminary = entries.filter((e) => e.data.type === "preliminary");
 const earlyYears = entries.filter((e) => e.data.type === "early-years");
 const years = entries.filter((e) => e.data.type === "year");
-const analysis = entries.filter((e) => e.data.type === "analysis");
-
-// Split years by the Schleswig-Holstein analysis
-// Find the order of the analysis section
-const analysisOrder = analysis[0]?.data.order ?? 40;
-const yearsBeforeAnalysis = years.filter((e) => e.data.order < analysisOrder);
-const yearsAfterAnalysis = years.filter((e) => e.data.order > analysisOrder);
 ---
 
 <nav class="toc" aria-label="Table of contents">
   <section class="toc-section">
     <h2>Preliminary</h2>
     <ul>
-      {preliminary.map((entry) => (
-        <li>
-          <a href={`/${entry.id}`}>{entry.data.title}</a>
-        </li>
-      ))}
+      {
+        preliminary.map((entry) => (
+          <li>
+            <a href={`/${entry.id}`}>{entry.data.title}</a>
+          </li>
+        ))
+      }
     </ul>
   </section>
 
   <section class="toc-section">
     <h2>Background</h2>
     <ul>
-      {earlyYears.map((entry) => (
-        <li>
-          <a href={`/${entry.id}`}>{entry.data.title}</a>
-        </li>
-      ))}
+      {
+        earlyYears.map((entry) => (
+          <li>
+            <a href={`/${entry.id}`}>{entry.data.title}</a>
+          </li>
+        ))
+      }
     </ul>
   </section>
 
   <section class="toc-section">
-    <h2>Chronology: 1830–1863</h2>
+    <h2>Chronology: 1830–1867</h2>
     <ul class="toc-years">
-      {yearsBeforeAnalysis.map((entry) => {
-        const count = yearEntryCounts.get(entry.id) ?? 0;
-        return (
+      {
+        years.map((entry) => (
           <li>
             <a href={`/${entry.id}`}>
               <span class="toc-year-label">{entry.data.title}</span>
-              {count > 0 && (
-                <span class="toc-year-count">{count} entries</span>
-              )}
             </a>
           </li>
-        );
-      })}
+        ))
+      }
     </ul>
   </section>
-
-  <section class="toc-section toc-section-analysis">
+  <section class="toc-section">
     <h2>Analysis</h2>
-    <ul>
-      {analysis.map((entry) => (
-        <li>
-          <a href={`/${entry.id}`}>{entry.data.title}</a>
-        </li>
-      ))}
-    </ul>
-  </section>
-
-  <section class="toc-section">
-    <h2>Chronology: 1864–1867</h2>
-    <ul class="toc-years">
-      {yearsAfterAnalysis.map((entry) => {
-        const count = yearEntryCounts.get(entry.id) ?? 0;
-        return (
-          <li>
-            <a href={`/${entry.id}`}>
-              <span class="toc-year-label">{entry.data.title}</span>
-              {count > 0 && (
-                <span class="toc-year-count">{count} entries</span>
-              )}
-            </a>
-          </li>
-        );
-      })}
-    </ul>
+    <p>
+      <a href="/schleswig-holstein"
+        >What did Bismarck really think about Schleswig-Holstein?</a
+      >
+    </p>
   </section>
 </nav>
 
@@ -145,7 +115,7 @@ const yearsAfterAnalysis = years.filter((e) => e.data.order > analysisOrder);
 
   .toc-years {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    grid-template-columns: repeat(2, 1fr);
     gap: 0.25rem 1rem;
   }
 
@@ -161,12 +131,6 @@ const yearsAfterAnalysis = years.filter((e) => e.data.order > analysisOrder);
     font-weight: 600;
   }
 
-  .toc-year-count {
-    font-size: 0.75rem;
-    color: var(--colour-muted);
-    white-space: nowrap;
-  }
-
   .toc-section-analysis {
     background: var(--colour-accent-light);
     padding: 1rem;
@@ -178,9 +142,9 @@ const yearsAfterAnalysis = years.filter((e) => e.data.order > analysisOrder);
     border-block-end-color: var(--colour-accent);
   }
 
-  @media (max-width: 600px) {
+  @media (min-width: 601px) {
     .toc-years {
-      grid-template-columns: 1fr;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
     }
   }
 </style>

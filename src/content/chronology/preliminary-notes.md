@@ -64,5 +64,3 @@ Some of these notes were done 20 years ago and were pasted from other documents 
 The introduction to this chronology is on my blog.
 
 _14 December 2023_
-
----

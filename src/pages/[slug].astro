@@ -10,6 +10,7 @@ import Base from "@/layouts/Base.astro";
 import Entry from "@/components/Entry.astro";
 import PageNav from "@/components/PageNav.astro";
 import CommandJump from "@/components/CommandJump.astro";
+import ScrollToTop from "@/components/ScrollToTop.astro";
 import { parseYearEntries } from "@/lib/chronology";
 
 export async function getStaticPaths() {
@@ -67,6 +68,7 @@ if (entry.data.type === "year" && entry.data.year) {
     <PageNav prevEntry={prevEntry} nextEntry={nextEntry} />
   </main>
 
+  <ScrollToTop />
   <CommandJump />
 </Base>
 

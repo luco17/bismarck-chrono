@@ -1,0 +1,69 @@
+---
+/**
+ * Floating scroll-to-top button.
+ * Appears when user has scrolled more than 1vh on content pages.
+ */
+---
+
+<button
+  type="button"
+  class="scroll-to-top"
+  aria-label="Scroll to top"
+  title="Scroll to top"
+  hidden
+>
+  <span aria-hidden="true">&uarr;</span>
+</button>
+
+<script>
+  (function () {
+    const threshold = window.innerHeight * 0.01; // 1vh
+    const btn = document.querySelector(".scroll-to-top");
+    if (!btn) return;
+
+    const button = btn as HTMLButtonElement;
+
+    function updateVisibility() {
+      button.toggleAttribute("hidden", window.scrollY <= threshold);
+    }
+
+    window.addEventListener("scroll", updateVisibility, { passive: true });
+    updateVisibility();
+
+    button.addEventListener("click", () => {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  })();
+</script>
+
+<style>
+  .scroll-to-top {
+    position: fixed;
+    bottom: 1.5rem;
+    right: 1.5rem;
+    width: 2.5rem;
+    height: 2.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    font-family: var(--font-heading);
+    font-weight: 600;
+    color: var(--colour-accent);
+    background: var(--colour-bg);
+    border: 1px solid var(--colour-border);
+    border-radius: 6px;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    transition: background-color 0.15s, box-shadow 0.15s;
+  }
+
+  .scroll-to-top:hover {
+    background: var(--colour-accent-light);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  }
+
+  .scroll-to-top[hidden] {
+    display: none;
+  }
+</style>

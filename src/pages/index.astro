@@ -1,43 +1,36 @@
 ---
 /**
  * Index page for the Bismarck chronology.
- * Displays a table of contents grouped by section type with entry counts.
+ * Displays a table of contents grouped by section type.
  */
 
 import { getCollection } from "astro:content";
 import Base from "@/layouts/Base.astro";
 import TableOfContents from "@/components/TableOfContents.astro";
 import CommandJump from "@/components/CommandJump.astro";
-import { parseYearEntries } from "@/lib/chronology";
 
 // Get all entries sorted by order
 const entries = await getCollection("chronology");
 const sorted = [...entries].sort((a, b) => a.data.order - b.data.order);
-
-// Count entries for each year page
-const yearEntryCounts = new Map<string, number>();
-for (const entry of entries) {
-  if (entry.data.type === "year" && entry.data.year) {
-    const yearEntries = parseYearEntries(entry.body ?? "", entry.data.year);
-    yearEntryCounts.set(entry.id, yearEntries.length);
-  }
-}
 ---
 
 <Base title="Bismarck: A Chronology">
   <main class="page-content">
     <header class="index-header">
-      <h1>Bismarck: A Chronology</h1>
+      <h1>Bismarck: A Chronology to 1866</h1>
       <p class="index-subtitle">
-        A chronology and case study of the "unrecognised simplicities of high performance"
+        A chronology and case study of the "unrecognised simplicities of high
+        performance"
       </p>
       <p class="index-meta">
-        45 pages &middot; 1806–1867 &middot;
-        <kbd>⌘K</kbd> to search
+        Dominic Cummings
+        <span class="index-search-hint">
+          &middot; <kbd>⌘K</kbd> to search
+        </span>
       </p>
     </header>
 
-    <TableOfContents entries={sorted} yearEntryCounts={yearEntryCounts} />
+    <TableOfContents entries={sorted} />
   </main>
 
   <CommandJump />
@@ -75,5 +68,15 @@ for (const entry of entries) {
     border-radius: 4px;
     border: 1px solid var(--colour-border);
     font-size: 0.8rem;
+  }
+
+  .index-search-hint {
+    display: none;
+  }
+
+  @media (min-width: 601px) {
+    .index-search-hint {
+      display: inline;
+    }
   }
 </style>

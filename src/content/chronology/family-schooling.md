@@ -43,5 +43,3 @@ He was a monarchist but not an absolutist. While he often spoke in feudal terms 
 He also hated the bureaucracy. He thought some sort of parliament should counterbalance the monarchy and the bureaucracy. Initially he thought it should be chosen by estates — a representative body based on occupational and interest groups, with landowners dominant — and able only to talk, not pass laws. Though he sometimes praised the British Parliamentary system, the thing he probably liked most about it was its organic, rather than rationalist, nature. He always opposed what was the heart of the British system - ultimate Parliamentary control of finance and taxes.
 
 I will write some blogs on his general character and 'lessons' that can be abstracted from the intricate story below. See the Introduction on my blog for a few thoughts on this.
-
----

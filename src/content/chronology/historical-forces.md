@@ -241,5 +241,3 @@ _Source: Lutz 1985: 330_
 | Russia                   | 618           | 232                   | 350 (1843)              | 70                     |
 
 _Source: Matis and Bochinger 1973: 117._
-
----

@@ -1,5 +1,5 @@
 ---
-title: "What did Bismarck really think about Schleswig-Holstein?"
+title: "Schleswig-Holstein analysis"
 type: analysis
 order: 40
 ---
@@ -168,5 +168,3 @@ Some other things to keep in mind over the next 6 months:
 - He told Rechberg and Napoleon about the offers from each other to Prussia to keep each suspicious of the other and more inclined to stay closer to him.
 
 - Almost all observers assumed the Austrian army was much stronger than Prussia's. We know what happened in 1866 but it was shocking to almost everybody at the time. The real power of states can quietly change in ways that experts cannot see. The development of the Prussian General Staff and other military reforms were vastly underrated until the shock of Sadowa then still underrated until 1870-1.
-
----

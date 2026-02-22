@@ -41,8 +41,8 @@ const { prevEntry, nextEntry } = Astro.props;
 <style>
   .page-nav {
     display: flex;
-    justify-content: space-between;
-    gap: 1rem;
+    flex-direction: column;
+    gap: 0.5rem;
     margin-block-start: 3rem;
     padding-block-start: 2rem;
     border-block-start: 1px solid var(--colour-border);
@@ -50,7 +50,6 @@ const { prevEntry, nextEntry } = Astro.props;
 
   .page-nav-item {
     flex: 1;
-    max-width: 45%;
   }
 
   .page-nav-prev {
@@ -58,8 +57,7 @@ const { prevEntry, nextEntry } = Astro.props;
   }
 
   .page-nav-next {
-    text-align: end;
-    margin-inline-start: auto;
+    text-align: start;
   }
 
   .page-nav a {
@@ -96,18 +94,20 @@ const { prevEntry, nextEntry } = Astro.props;
     display: block;
   }
 
-  @media (max-width: 600px) {
+  @media (min-width: 601px) {
     .page-nav {
-      flex-direction: column;
-      gap: 0.5rem;
+      flex-direction: row;
+      justify-content: space-between;
+      gap: 1rem;
     }
 
     .page-nav-item {
-      max-width: 100%;
+      max-width: 45%;
     }
 
     .page-nav-next {
-      text-align: start;
+      text-align: end;
+      margin-inline-start: auto;
     }
   }
 </style>

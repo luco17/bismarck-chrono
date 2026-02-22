@@ -251,5 +251,3 @@ A collection of Bismarck's most memorable quotes and observations on politics, s
 > "What he wanted belonged wholly to the past. Yet for a time, at the height of his career, the means he employed had the effect of enormously accelerating the historical process and ushering in at a rapid rate ... the modern world. Largely against his will he came to play a decisive part in helping to create that world — therein lie both his historical greatness and his great limitation... In the end, perhaps like every major actor on the stage of history, he was really no more than a sorcerer's apprentice." Gall
 
 > "If there was a decline in international morality, the origins of this are to be found in Napoleon and his associates, not Bismarck. He only applied the maxim a corsaire, corsaire et demi." AJP Taylor.
-
----
