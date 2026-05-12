@@ -1,5 +1,7 @@
 # Bismarck: A Chronology
 
+![Bismarck: A Chronology](public/bismarckOG.webp)
+
 A static site presenting Dominic Cummings' chronology and case study of Otto von Bismarck, "Bismarck: A Chronology to 1866 — the unrecognised simplicities of high performance."
 
 The content is organised as year-by-year Markdown entries under `src/content/chronology/`, rendered as a single browsable chronology with a table of contents, in-page navigation, command-palette jump (`⌘K`), and full-text search.
