@@ -6,6 +6,10 @@ The content is organised as year-by-year Markdown entries under `src/content/chr
 
 Deployed at https://bismarck-chrono.pages.dev.
 
+## Looking for the actual markdown files?
+
+The chronology content lives in [`src/content/chronology/`](src/content/chronology/) — one Markdown file per year (e.g. `1815.md`, `1816.md`, …). See [Editing content](#editing-content) for the frontmatter shape.
+
 ## Stack
 
 - [Astro](https://astro.build) 5
