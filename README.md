@@ -1,43 +1,57 @@
-# Astro Starter Kit: Minimal
+# Bismarck: A Chronology
 
-```sh
-npm create astro@latest -- --template minimal
-```
+A static site presenting Dominic Cummings' chronology and case study of Otto von Bismarck, "Bismarck: A Chronology to 1866 — the unrecognised simplicities of high performance."
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+The content is organised as year-by-year Markdown entries under `src/content/chronology/`, rendered as a single browsable chronology with a table of contents, in-page navigation, command-palette jump (`⌘K`), and full-text search.
 
-## 🚀 Project Structure
+Deployed at https://bismarck-chrono.pages.dev.
 
-Inside of your Astro project, you'll see the following folders and files:
+## Stack
+
+- [Astro](https://astro.build) 5
+- [Alpine.js](https://alpinejs.dev) for light interactivity
+- Markdown content collections (`src/content.config.ts`)
+
+## Project structure
 
 ```text
-/
-├── public/
-├── src/
-│   └── pages/
-│       └── index.astro
-└── package.json
+.
+├── astro.config.mjs
+├── public/              # Static assets (favicon, OG image, search.json)
+├── scripts/
+│   └── migrate-content.ts
+└── src/
+    ├── components/      # Entry, TableOfContents, CommandJump, PageNav, ScrollToTop
+    ├── content/
+    │   └── chronology/  # Year-by-year Markdown entries
+    ├── layouts/
+    │   └── Base.astro
+    ├── lib/             # chronology + search index helpers
+    ├── pages/           # index.astro, [slug].astro, search-index.json.ts
+    └── styles/
 ```
 
-Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
+## Local development
 
-There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
+Requires Node.js 18+ and npm.
 
-Any static assets, like images, can be placed in the `public/` directory.
+```sh
+npm install
+npm run dev
+```
 
-## 🧞 Commands
+The dev server runs at `http://localhost:4321`.
 
-All commands are run from the root of the project, from a terminal:
+## Commands
 
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
+| Command           | Action                                       |
+| :---------------- | :------------------------------------------- |
+| `npm install`     | Install dependencies                         |
+| `npm run dev`     | Start local dev server at `localhost:4321`   |
+| `npm run build`   | Build the production site to `./dist/`       |
+| `npm run preview` | Preview the production build locally         |
+| `npm run astro`   | Run Astro CLI commands (e.g. `astro check`)  |
 
-## 👀 Want to learn more?
+## Editing content
 
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+Each year is a Markdown file in `src/content/chronology/`, with frontmatter for `title`, `type`, `year`, and `order`. Add or edit a file and the dev server will hot-reload the chronology and search index.
